@@ -131,8 +131,13 @@
       stats.lastKey = key;
       stats.location = location;
 
+      const missedKeyDown = !stats.pressed;
       let holdMs = null;
-      if (stats.lastDownAt !== null) {
+      if (missedKeyDown) {
+        stats.tested = true;
+        stats.pressCount += 1;
+        totalPresses += 1;
+      } else if (stats.lastDownAt !== null) {
         holdMs = Math.max(0, timestamp - stats.lastDownAt);
         stats.lastHoldMs = holdMs;
       }
@@ -149,11 +154,13 @@
         timestamp,
         intervalMs: null,
         holdMs,
+        missedKeyDown,
       });
 
       return {
         code,
         holdMs,
+        missedKeyDown,
         stats: { ...stats },
       };
     }

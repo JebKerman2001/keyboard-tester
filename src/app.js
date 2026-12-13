@@ -281,8 +281,9 @@
         detailCol.textContent =
           'key="' + keyDisplay + '" gap=' + entry.intervalMs.toFixed(1) + 'ms (CHATTER)';
       } else if (entry.type === 'up') {
-        detailCol.textContent =
-          'key="' + keyDisplay + '" hold=' + formatMs(entry.holdMs);
+        detailCol.textContent = entry.missedKeyDown
+          ? 'key="' + keyDisplay + '" (keyup only)'
+          : 'key="' + keyDisplay + '" hold=' + formatMs(entry.holdMs);
       } else {
         detailCol.textContent =
           'key="' +
@@ -301,11 +302,8 @@
   }
 
   function handleKeyboardEvent(e, isDown) {
-    // Allow browser reload shortcuts (Ctrl+R / Cmd+R / F5) if user wants, otherwise prevent default
-    if (e.code === 'F5' || ((e.ctrlKey || e.metaKey) && e.code === 'KeyR')) {
-      return;
-    }
     e.preventDefault();
+    e.stopPropagation();
 
     const code = e.code || e.key || 'Unknown';
     const payload = {
@@ -336,22 +334,43 @@
       updateInspector(code);
       renderLog();
     } else {
-      engine.handleKeyUp(payload);
-      updateKeyVisual(code);
+      const res = engine.handleKeyUp(payload);
+      if (res.missedKeyDown) {
+        audio.playClick();
+        if (!keyElements.has(code) && !extraKeyElements.has(code)) {
+          renderExtraKeys();
+        }
+        selectedCode = code;
+        updateAllKeyVisuals();
+      } else {
+        updateKeyVisual(code);
+      }
       updateSummary();
-      if (selectedCode === code) {
+      if (selectedCode === code || res.missedKeyDown) {
         updateInspector(code);
       }
       renderLog();
     }
   }
 
-  window.addEventListener('keydown', function (e) {
-    handleKeyboardEvent(e, true);
-  });
+  window.addEventListener(
+    'keydown',
+    function (e) {
+      handleKeyboardEvent(e, true);
+    },
+    { capture: true }
+  );
 
-  window.addEventListener('keyup', function (e) {
-    handleKeyboardEvent(e, false);
+  window.addEventListener(
+    'keyup',
+    function (e) {
+      handleKeyboardEvent(e, false);
+    },
+    { capture: true }
+  );
+
+  window.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
   });
 
   window.addEventListener('blur', function () {

@@ -156,3 +156,22 @@ test('diagnostics engine tracks NKRO peak, releaseAll on blur, extra unmapped ke
   assert.equal(afterReset.totalPresses, 0);
   assert.equal(engine.getLog().length, 0);
 });
+
+test('diagnostics engine records keyup-only events such as PrintScreen when keydown is swallowed', () => {
+  const engine = Diagnostics.createDiagnosticsEngine();
+
+  const res = engine.handleKeyUp({
+    code: 'PrintScreen',
+    key: 'PrintScreen',
+    timestamp: 500,
+  });
+
+  assert.equal(res.missedKeyDown, true);
+  assert.equal(res.holdMs, null);
+
+  const stats = engine.getKeyStats('PrintScreen');
+  assert.equal(stats.tested, true);
+  assert.equal(stats.pressed, false);
+  assert.equal(stats.pressCount, 1);
+  assert.equal(stats.lastHoldMs, null);
+});
