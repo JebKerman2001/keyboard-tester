@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Universal Keyboard Tester</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="src/layouts.js"></script>
+    <script defer src="src/diagnostics.js"></script>
+    <script defer src="src/audio.js"></script>
+    <script defer src="src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Keyboard Tester</h1>
+          <p class="subtitle">
+            Switch actuation, chatter detection, NKRO rollover, and keycode diagnostics
+          </p>
+        </div>
+
+        <div class="controls" role="toolbar" aria-label="Tester controls">
+          <label class="control-group">
+            <span>Layout</span>
+            <select id="layout-select" aria-label="Keyboard layout">
+              <option value="full-ansi">100% Full (ANSI)</option>
+              <option value="full-iso">100% Full (ISO)</option>
+              <option value="tkl-ansi">TKL 80% (ANSI)</option>
+              <option value="tkl-iso">TKL 80% (ISO)</option>
+              <option value="compact-75">75% Compact</option>
+              <option value="compact-65">65% Compact</option>
+              <option value="compact-60">60% Compact</option>
+            </select>
+          </label>
+
+          <label class="control-group">
+            <span>OS Legends</span>
+            <select id="os-select" aria-label="Operating system legends">
+              <option value="win">Windows</option>
+              <option value="mac">macOS</option>
+              <option value="linux">Linux</option>
+            </select>
+          </label>
+
+          <label class="control-group slider-group">
+            <span>Chatter &lt; <strong id="threshold-value">55</strong> ms</span>
+            <input
+              id="threshold-slider"
+              type="range"
+              min="20"
+              max="150"
+              step="5"
+              value="55"
+              aria-label="Chatter threshold in milliseconds"
+            />
+          </label>
+
+          <button id="sound-btn" type="button" class="btn" aria-pressed="false">
+            Sound: Off
+          </button>
+          <button id="lock-btn" type="button" class="btn">
+            Fullscreen + Lock
+          </button>
+          <button id="export-btn" type="button" class="btn">
+            Export JSON
+          </button>
+          <button id="reset-btn" type="button" class="btn btn-danger">
+            Reset
+          </button>
+        </div>
+      </header>
+
+      <section class="stats-bar" aria-label="Live diagnostics summary">
+        <div class="stat-card">
+          <span class="stat-label">Tested Keys</span>
+          <span id="stat-progress" class="stat-value">0 / 104 (0%)</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Held Now</span>
+          <span id="stat-held" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">NKRO Peak</span>
+          <span id="stat-nkro" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Chatter Alerts</span>
+          <span id="stat-chatter" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Presses</span>
+          <span id="stat-presses" class="stat-value">0</span>
+        </div>
+      </section>
+
+      <div class="legend-bar" aria-label="Key state legend">
+        <span class="legend-item"><i class="swatch swatch-idle"></i>Untested</span>
+        <span class="legend-item"><i class="swatch swatch-active"></i>Pressed</span>
+        <span class="legend-item"><i class="swatch swatch-tested"></i>Tested OK</span>
+        <span class="legend-item"><i class="swatch swatch-chatter"></i>Chatter Detected</span>
+        <span id="lock-status" class="lock-status"></span>
+      </div>
+
+      <main class="keyboard-stage">
+        <div id="keyboard-container" class="keyboard-container" aria-live="polite"></div>
+
+        <section id="extra-keys-section" class="extra-keys-section hidden">
+          <div class="section-header">
+            <h2>Extra / Unmapped Keys</h2>
+            <span class="hint">Keys detected outside the selected layout (media, macro, numpad, etc.)</span>
+          </div>
+          <div id="extra-keys-grid" class="extra-keys-grid"></div>
+        </section>
+      </main>
+
+      <section class="panels-grid">
+        <div class="panel">
+          <div class="section-header">
+            <h2>Key Inspector</h2>
+            <span class="hint">Press any key or click a keycap</span>
+          </div>
+          <dl id="inspector-details" class="inspector-grid">
+            <div><dt>Code</dt><dd id="insp-code">-</dd></div>
+            <div><dt>Key Value</dt><dd id="insp-key">-</dd></div>
+            <div><dt>Location</dt><dd id="insp-location">-</dd></div>
+            <div><dt>Presses</dt><dd id="insp-presses">0</dd></div>
+            <div><dt>Chatter Count</dt><dd id="insp-chatter">0</dd></div>
+            <div><dt>Last Hold</dt><dd id="insp-hold">-</dd></div>
+            <div><dt>Last Re-press Gap</dt><dd id="insp-interval">-</dd></div>
+            <div><dt>Min Re-press Gap</dt><dd id="insp-min-interval">-</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="section-header">
+            <h2>Event Log</h2>
+            <span class="hint">Most recent 120 events</span>
+          </div>
+          <div id="event-log" class="event-log" role="log" aria-live="off"></div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>Note: OS-reserved combinations (like PrintScreen, Fn hardware keys, or Ctrl+Alt+Del) may be intercepted before reaching the browser.</span>
+      </footer>
+    </div>
+  </body>
+</html>
